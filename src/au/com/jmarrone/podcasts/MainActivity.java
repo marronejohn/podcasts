@@ -206,6 +206,7 @@ public class MainActivity extends Activity {
         menu.add(0, 2, 0, "Add a show by RSS link");
         menu.add(0, 3, 0, "Allow downloads on mobile data: " + (Pod.mobileData(this) ? "ON" : "OFF"));
         menu.add(0, 4, 0, "Stop playback");
+        menu.add(0, 5, 0, "Pause on fitness alerts: " + (Pod.prefs(this).getBoolean("notifPause", false) ? "ON" : "OFF"));
         return true;
     }
 
@@ -242,6 +243,23 @@ public class MainActivity extends Activity {
         if (item.getItemId() == 4) {
             startService(new Intent(MainActivity.this, PlaybackService.class).setAction(PlaybackService.ACTION_STOP));
             Toast.makeText(MainActivity.this, "Playback stopped", Toast.LENGTH_SHORT).show();
+            return true;
+        }
+        if (item.getItemId() == 5) {
+            boolean now = !Pod.prefs(MainActivity.this).getBoolean("notifPause", false);
+            Pod.prefs(MainActivity.this).edit().putBoolean("notifPause", now).commit();
+            invalidateOptionsMenu();
+            if (now) {
+                String listeners = android.provider.Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+                if (listeners == null || !listeners.contains(getPackageName())) {
+                    Toast.makeText(MainActivity.this, "One-time step: grant Podcasts notification access in the next screen", Toast.LENGTH_LONG).show();
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Throwable t) { }
+                } else {
+                    Toast.makeText(MainActivity.this, "Playback will pause when a fitness alert notification arrives", Toast.LENGTH_LONG).show();
+                }
+            } else {
+                Toast.makeText(MainActivity.this, "Fitness-alert pause off", Toast.LENGTH_SHORT).show();
+            }
             return true;
         }
         return super.onOptionsItemSelected(item);

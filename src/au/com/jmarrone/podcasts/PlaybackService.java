@@ -39,6 +39,8 @@ public class PlaybackService extends Service {
     public static final String ACTION_SLEEP = "au.com.jmarrone.podcasts.SLEEP";
     public static final String ACTION_MINI = "au.com.jmarrone.podcasts.MINI";
     public static final String ACTION_RESTORE = "au.com.jmarrone.podcasts.RESTORE";
+    public static final String ACTION_NOTIF_PAUSE = "au.com.jmarrone.podcasts.NOTIFPAUSE";
+    public static final String ACTION_NOTIF_RESUME = "au.com.jmarrone.podcasts.NOTIFRESUME";
     public static final String FEED = "feed";
     public static volatile boolean alive = false;
     public static final String PATH = "path";
@@ -414,18 +416,46 @@ public class PlaybackService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) { stop(); stopSelf(); return START_NOT_STICKY; }
         String a = intent.getAction();
-        if (ACTION_STOP.equals(a)) { stop(); setState("stopped"); stopSelf(); return START_NOT_STICKY; }
+        if (ACTION_STOP.equals(a)) { stop(); prefs().edit().putBoolean("np_notifPaused", false).commit(); setState("stopped"); stopSelf(); return START_NOT_STICKY; }
         if (ACTION_PAUSE.equals(a)) {
             try { if (mp != null && mp.isPlaying()) { mp.pause(); savePos(); setState("paused"); h.removeCallbacks(saver); goFg(prefs().getString("np_title", "")); } } catch (Throwable t) { }
             return START_STICKY;
         }
         if (ACTION_RESUME.equals(a)) {
             try {
+                prefs().edit().putBoolean("np_notifPaused", false).commit();
                 if (mp != null && !mp.isPlaying()) {
                     requestFocus();
                     mp.start(); applySpeed(); setState("playing");
                     startTicks();
                     goFg(prefs().getString("np_title", ""));
+                }
+            } catch (Throwable t) { }
+            return START_STICKY;
+        }
+        // fitness-alert pause from PodNotifListener: pause and remember it was
+        // ours, so a user pause is never overridden on resume
+        if (ACTION_NOTIF_PAUSE.equals(a)) {
+            try {
+                if (mp != null && mp.isPlaying()) {
+                    mp.pause(); savePos(); setState("paused");
+                    prefs().edit().putBoolean("np_notifPaused", true).commit();
+                    h.removeCallbacks(saver);
+                    goFg(prefs().getString("np_title", ""));
+                }
+            } catch (Throwable t) { }
+            return START_STICKY;
+        }
+        if (ACTION_NOTIF_RESUME.equals(a)) {
+            try {
+                SharedPreferences p = prefs();
+                boolean wasAuto = p.getBoolean("np_notifPaused", false);
+                p.edit().putBoolean("np_notifPaused", false).commit();
+                if (wasAuto && mp != null && !mp.isPlaying()) {
+                    requestFocus();
+                    mp.start(); applySpeed(); setState("playing");
+                    startTicks();
+                    goFg(p.getString("np_title", ""));
                 }
             } catch (Throwable t) { }
             return START_STICKY;
@@ -472,6 +502,7 @@ public class PlaybackService extends Service {
             String feed = intent.getStringExtra(FEED);
             if (path == null) { stopSelf(); return START_NOT_STICKY; }
             stop();
+            prefs().edit().putBoolean("np_notifPaused", false).commit();
             try {
                 mp = new MediaPlayer();
                 mp.setAudioStreamType(AudioManager.STREAM_MUSIC);
