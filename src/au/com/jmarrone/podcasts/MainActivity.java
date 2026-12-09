@@ -44,6 +44,15 @@ public class MainActivity extends Activity {
         root.addView(list, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         miniBar = Pod.miniBar(this);
         root.addView(miniBar, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        // version line, read from the build so every update shows itself
+        TextView ver = new TextView(this);
+        ver.setTextSize(12);
+        ver.setTextColor(0xff999999);
+        ver.setGravity(android.view.Gravity.CENTER);
+        int vpad = (int) (getResources().getDisplayMetrics().density * 4);
+        ver.setPadding(0, vpad, 0, vpad);
+        try { ver.setText("Podcasts v" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName); } catch (Throwable t) { }
+        root.addView(ver, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         adapter = new ShowAdapter();
         list.setAdapter(adapter);
