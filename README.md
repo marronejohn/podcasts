@@ -1,3 +1,5 @@
+<p align="left"><img src="icon.png" alt="Podcasts icon" width="120"></p>
+
 # Podcasts
 
 A tiny, privacy-first offline podcast catcher for Android. No ads, no accounts, no analytics, no tracking of any kind.
